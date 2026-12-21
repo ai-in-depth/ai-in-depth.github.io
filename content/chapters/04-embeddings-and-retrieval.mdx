@@ -6,12 +6,12 @@ export const meta = {
   "question": "How do dense vectors turn meaning into geometry—and how does retrieval find the right context?",
   "track": "Text → vectors → retrieved context",
   "diagram": "Documents are chunked, embedded into vectors, indexed, and ranked by similarity against a query vector.",
-  "example": "Cosine similarity vs. dot product on normalized vectors"
+  "example": "Three rulers: Euclidean, dot product, and cosine on Q = [1, 0]"
 }
 
 A vector embedding represents a piece of content as a list of numbers. Search compares a query's vector with document vectors to choose candidates. Here you'll score the same points three ways and see how the comparison rule changes their ranking.
 
-In the previous lesson, we chose two features ourselves. A learned embedding has many more coordinates, usually without names we can interpret. **Semantic space** is our name for the resulting geometry when those representations capture useful relationships in meaning.
+In simpler toy models, we can choose two features ourselves (like roundness and texture). A learned embedding has many more coordinates, usually without names we can interpret. **Semantic space** is our name for the resulting geometry when those representations capture useful relationships in meaning.
 
 That geometry depends on training. It is not a universal map of what every sentence means.
 
@@ -249,4 +249,4 @@ Dense embeddings capture semantic paraphrases (such as *"orange light"* matching
 - **Cross-encoder (reranker).** A model that encodes `(query, document)` together with full attention to produce a high-precision relevance score for top candidates.
 - **Reciprocal Rank Fusion (RRF).** A parameter-light formula combining rankings from multiple retrievers (such as BM25 and dense vectors) without needing score calibration.
 
-<p className="source"><span className="eyebrow">Primary reading &amp; bootcamp</span><a href="https://towhee.io">Towhee Embedding Pipelines ↗</a> · <a href="https://github.com/zilliztech/deep-searcher/tree/master">Deep-Searcher (Private Data) ↗</a> · <a href="https://milvus.io/bootcamp">Milvus Bootcamp Projects ↗</a></p>
+<p className="source"><span className="eyebrow">Primary reading &amp; bootcamp</span><a href="https://towhee.io">Towhee Embedding Pipelines ↗</a> · <a href="https://github.com/zilliztech/deep-searcher/tree/master">Deep-Searcher (Private Data) ↗</a> · <a href="https://milvus.io/bootcamp">Milvus Bootcamp Projects ↗</a> · <a href="llm-foundation.html">Next: LLM foundation →</a></p>

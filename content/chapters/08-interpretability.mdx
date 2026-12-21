@@ -11,17 +11,24 @@ export const meta = {
 
 An internal activation can predict an answer while playing little causal role in producing it. A circuit hypothesis should predict what happens under an intervention.
 
-## Construct a contrast
+## 01 — Construct a contrast
 
 Choose two closely matched prompts for which the model gives different answers. Record a logit difference between the target and a plausible alternative, preserving the tokenization and position alignment. Define the contrast before searching for interesting components; otherwise it is easy to tune the metric around a discovery.
 
-## Patch one activation
+## 02 — Patch one activation
 
 Run the corrupted prompt but replace a selected activation with its counterpart from the clean run. If the clean answer recovers, the substituted signal can influence the chosen metric in that context. Patching a whole residual vector changes many features at once. Narrow the intervention and repeat on held-out prompts to test a more specific hypothesis.
 
-## Check the counterfactual
+## 03 — Check the counterfactual
 
 One successful patch does not establish a unique minimal circuit. Redundant pathways can hide necessity, while out-of-distribution interventions can exaggerate it. Compare ablation, resampling and matched controls. Report individual prompt effects as well as the mean, especially when the denominator of a normalized recovery score is small.
+
+| Technique | What it does | Main pitfall |
+| --- | --- | --- |
+| **Activation patching** | Replaces a corrupted activation with a clean counterpart | Whole residual patches bundle many unrelated features |
+| **Zero / mean ablation** | Removes a component by setting it to zero or its dataset mean | Can push downstream layers off-distribution |
+| **Logit lens** | Projects intermediate residual states through the LM head | Shows readable direction, not necessarily causal use |
+| **Sparse autoencoders (SAEs)** | Decomposes superposed activations into sparser features | Reconstruction error and feature splitting complicate interpretation |
 
 <ResearchPaper arxivId="2211.00593" title="Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small" citation="Wang et al., 2022">
 
@@ -47,3 +54,5 @@ Yes. The patched result can overshoot the clean one. The normalization uses two 
 
 - **Activation.** An intermediate value computed by a model for a particular input.
 - **Ablation.** An intervention that removes or replaces a component’s contribution to measure its effect.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://arxiv.org/abs/2211.00593">Interpretability in the Wild · Wang et al. ↗</a> · <a href="evaluation.html">Next: Evaluating a system change →</a></p>

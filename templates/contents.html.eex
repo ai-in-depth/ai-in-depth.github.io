@@ -6,6 +6,7 @@
       <label><input type="radio" name="view" value="list"> List</label>
       <label><input type="radio" name="view" value="grid" checked> Grid</label>
     </fieldset>
+    <input type="search" id="catalog-search" class="catalog-search" placeholder="Filter chapters by title or topic…" aria-label="Filter chapters">
     <dl class="book-stats">
       <div><dt>Published chapters</dt><dd><%= length(chapters) %></dd></div>
       <div><dt>Chapter words</dt><dd><%= Enum.sum(Enum.map(chapters, & &1["words"])) %></dd></div>

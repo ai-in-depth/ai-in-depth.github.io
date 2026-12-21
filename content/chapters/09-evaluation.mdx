@@ -11,17 +11,24 @@ export const meta = {
 
 An evaluation starts with a decision, a population and a unit of analysis. An overall score becomes useful only when it represents the cases that matter.
 
-## Keep the comparison paired
+## 01 — Keep the comparison paired
 
 Run the baseline and candidate on the same frozen examples. Record cases both systems solve, both miss, and the two directions of disagreement. For paired binary outcomes, improvements and regressions determine the net change. A confidence interval should respect the design. When several prompts come from one document or user, resample the independent clusters together.
 
-## Separate development from evidence
+## 02 — Separate development from evidence
 
 Use a development set for prompt and model selection. Lock a final evaluation set before comparing candidates. Repeatedly choosing the best configuration on a small test set biases the reported improvement upward. Track data provenance, possible training contamination, and whether the test distribution matches actual use.
 
-## Inspect the costs of errors
+## 03 — Inspect the costs of errors
 
 Break results down by meaningful slices such as language, evidence availability and question type. Report uncertainty for small slices. Pair accuracy with latency and cost at the same workload. An average gain can coexist with a regression on a mandatory constraint; predefining the decision rule keeps the interpretation stable after the results arrive.
+
+| Evaluation layer | Example check | Release gate |
+| --- | --- | --- |
+| **Deterministic checks** | Valid JSON schema, cited doc IDs exist, no PII leaks | Must pass **100%** (zero-tolerance regression) |
+| **Task / rubric grading** | Pairwise LLM-as-a-judge or human-labeled correctness | Net positive paired delta with CI above zero |
+| **Slice & edge cases** | Unanswerable queries, non-English, rare part numbers | No critical slice drops past predefined budget |
+| **Operational metrics** | TTFT, p95 latency, tokens & cost per successful task | Meets SLA and unit-economics budget |
 
 <ResearchPaper arxivId="2211.09110" title="Holistic Evaluation of Language Models" citation="Liang et al., 2022">
 
@@ -47,3 +54,5 @@ Both systems see the same mix of difficult and easy cases. Resampling complete p
 
 - **Paired comparison.** An evaluation in which both systems are tested on the same cases.
 - **Evaluation slice.** A subset of cases sharing a property that matters for the decision.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://arxiv.org/abs/2211.09110">Holistic Evaluation of Language Models · Liang et al. ↗</a> · <a href="pytorch-tensors.html">Next: Tensor fundamentals →</a></p>

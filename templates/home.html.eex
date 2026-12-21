@@ -12,6 +12,7 @@
         <a href="downloads/ai-in-depth.pdf" download>Download the complete guide (PDF)</a>
         <a href="downloads/ai-in-depth-mdx.zip" download>Download MDX</a>
         <a href="#contribute">Contribute</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">◐ Dark</button>
       </nav>
       <a class="github-star" href="<%= repository %>"><span aria-hidden="true">☆</span> Star on GitHub</a>
     </div>

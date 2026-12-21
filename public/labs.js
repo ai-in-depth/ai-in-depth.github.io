@@ -2401,45 +2401,85 @@ if (lab) {
     render();
   });
 
-  // 26. Chapter 05: D3.js Causal Self-Attention Matrix
+  // 26. Chapter 05: D3.js Causal Self-Attention Matrix (with sentence contrast)
   document.querySelectorAll('[data-ai-widget="ch5-attn-d3"]').forEach(root => {
-    const tokens = ['The', 'river', 'bank', 'flooded', 'today'];
-    const weights = [
-      [1.00, 0, 0, 0, 0],
-      [0.25, 0.75, 0, 0, 0],
-      [0.08, 0.68, 0.24, 0, 0],
-      [0.05, 0.32, 0.48, 0.15, 0],
-      [0.04, 0.14, 0.22, 0.45, 0.15]
+    const examples = [
+      {
+        label: 'River bank',
+        tokens: ['The', 'river', 'bank', 'flooded', 'today'],
+        weights: [
+          [1.00, 0, 0, 0, 0],
+          [0.25, 0.75, 0, 0, 0],
+          [0.08, 0.68, 0.24, 0, 0],
+          [0.05, 0.32, 0.48, 0.15, 0],
+          [0.04, 0.14, 0.22, 0.45, 0.15]
+        ],
+        initial: 2
+      },
+      {
+        label: 'Bank loan',
+        tokens: ['The', 'bank', 'approved', 'my', 'loan'],
+        weights: [
+          [1.00, 0, 0, 0, 0],
+          [0.22, 0.78, 0, 0, 0],
+          [0.06, 0.64, 0.30, 0, 0],
+          [0.05, 0.18, 0.52, 0.25, 0],
+          [0.04, 0.54, 0.24, 0.08, 0.10]
+        ],
+        initial: 4
+      }
     ];
-    let selected = 2; // "bank"
+    let exIdx = 0;
+    let selected = examples[0].initial;
 
     const panel = document.createElement('div');
     panel.style.cssText = 'border:1px solid #8885;border-radius:10px;padding:1rem;margin:1.5rem 0;';
+    const exRow = document.createElement('div');
+    exRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #8883;';
     const btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;';
     const info = document.createElement('div');
     info.style.cssText = 'font-family:var(--mono,monospace);font-size:12px;margin-bottom:8px;opacity:.85;';
     const chart = document.createElement('div');
-    panel.append(btnRow, info, chart);
+    panel.append(exRow, btnRow, info, chart);
     root.replaceChildren(panel);
 
-    const btns = tokens.map((t, i) => {
+    const exBtns = examples.map((ex, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = `${i + 1}. "${t}"`;
+      b.textContent = `Sentence: ${ex.label}`;
       b.style.cssText = 'font-family:var(--mono,monospace);font-size:12px;color:inherit;background:transparent;border:1px solid #8886;padding:4px 8px;border-radius:5px;cursor:pointer;';
-      b.addEventListener('click', () => { selected = i; render(); });
-      btnRow.appendChild(b);
+      b.addEventListener('click', () => {
+        exIdx = i;
+        selected = examples[exIdx].initial;
+        render();
+      });
+      exRow.appendChild(b);
       return b;
     });
 
     function render() {
-      btns.forEach((b, i) => {
-        const sel = i === selected;
-        b.style.background = sel ? '#7699b72a' : 'transparent';
-        b.style.borderColor = sel ? COLORS.blue : '#8886';
+      const ex = examples[exIdx];
+      const { tokens, weights } = ex;
+
+      exBtns.forEach((b, i) => {
+        const sel = i === exIdx;
+        b.style.background = sel ? '#9581b42a' : 'transparent';
+        b.style.borderColor = sel ? COLORS.purple : '#8886';
         b.style.fontWeight = sel ? '600' : '400';
       });
+
+      btnRow.replaceChildren();
+      tokens.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${i + 1}. "${t}"`;
+        const sel = i === selected;
+        b.style.cssText = `font-family:var(--mono,monospace);font-size:12px;color:inherit;background:${sel ? '#7699b72a' : 'transparent'};border:1px solid ${sel ? COLORS.blue : '#8886'};font-weight:${sel ? '600' : '400'};padding:4px 8px;border-radius:5px;cursor:pointer;`;
+        b.addEventListener('click', () => { selected = i; render(); });
+        btnRow.appendChild(b);
+      });
+
       const row = weights[selected];
       info.innerHTML = `Query token: <strong>"${tokens[selected]}"</strong> — future positions (&gt; ${selected + 1}) are masked to 0.`;
 

@@ -120,10 +120,8 @@ export function Together() {
 return <Diagram height={230}>{[{x:58,t:'Data',s:'Knowledge',c:colors.gold},{x:175,t:'Model',s:'Intelligence',c:colors.purple},{x:292,t:'Software',s:'Control',c:colors.blue}].map(d=><g key={d.t}><Node x={d.x-49} y={15} width={98} height={70} title={d.t} subtitle={d.s} color={d.c}/><path d={`M${d.x} 85 V105 H175 V121`} stroke={d.c} strokeWidth="1.5" fill="none"/></g>)}<Node x={35} y={121} width={280} height={49} title="AI Engineering" subtitle="Security · Reliability · Performance · Evaluation" color={colors.green}/><Arrow x1={175} y1={170} x2={175} y2={190}/><Node x={91} y={190} width={168} height={33} title="Intelligent software" color={colors.green} active/></Diagram>
 }
 
-AI Engineering, illustrated
-From a mathematical model to a working software system.
+From a mathematical model to a working software system—this chapter walks from simple rules and a single artificial neuron to retrieval, tools, the AI engineering stack, and managing uncertainty in production.
 
-An original visual chapter about AI engineering, inspired by the illustrated teaching approach of Making Software.
 ## 01 — Making computers intelligent
 For most of computing history, we have been telling computers exactly what to do.
 
@@ -240,3 +238,5 @@ A pre-trained model does not know your shop's live menu or prices. The surroundi
 - **AI engineering.** Building reliable, evaluated, and secure software products on top of foundation models.
 - **Context engineering.** Selecting and structuring the instructions, retrieved data, and state passed to a model at inference time.
 - **Guardrail / validation.** Deterministic or model-based checks that verify model outputs and tool calls before they reach users or external systems.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://huyenchip.com/2025/01/07/agents.html">AI Engineering &amp; Agents · Chip Huyen ↗</a> · <a href="attention.html">Next: The AI engineering stack →</a></p>

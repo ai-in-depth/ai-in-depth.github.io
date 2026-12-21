@@ -85,7 +85,7 @@ defmodule FieldNotes do
         {id, heading, notebooks}
       end
 
-    base_url = System.get_env("BASE_URL", "")
+    base_url = System.get_env("BASE_URL", "https://ai-in-depth.github.io")
     output = Path.join(@root, "dist")
     File.mkdir_p!(Path.join(output, "chapters"))
     File.cp_r!(Path.join(@root, "public"), output)
@@ -171,6 +171,27 @@ defmodule FieldNotes do
 
     File.rm!(print_source)
 
+    File.write!(Path.join(output, ".nojekyll"), "")
+
+    if base_url != "" do
+      trimmed = String.trim_trailing(base_url, "/")
+      File.write!(Path.join(output, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: #{trimmed}/sitemap.xml\n")
+
+      urls =
+        ["/", "/chapters/"] ++
+          Enum.map(chapters, fn item -> "/chapters/" <> item["slug"] <> ".html" end)
+
+      sitemap =
+        [
+          ~s(<?xml version="1.0" encoding="UTF-8"?>),
+          ~s(<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">)
+        ] ++
+          Enum.map(urls, fn path -> "  <url><loc>#{trimmed}#{path}</loc></url>" end) ++
+          ["</urlset>"]
+
+      File.write!(Path.join(output, "sitemap.xml"), Enum.join(sitemap, "\n") <> "\n")
+    end
+
     output
   end
 
@@ -180,6 +201,8 @@ defmodule FieldNotes do
     do: String.trim_trailing(base_url, "/") <> "/" <> path
 
   defp number(index), do: index |> Integer.to_string() |> String.pad_leading(2, "0")
+
+  defp reading_minutes(words), do: max(1, ceil(words / 220))
 
   defp escape(text),
     do:

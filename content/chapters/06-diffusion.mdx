@@ -11,17 +11,24 @@ export const meta = {
 
 A diffusion model learns a family of denoising tasks indexed by noise level. Training can sample one level directly, while generation follows a sequence of updates.
 
-## Construct a noisy observation
+## 01 — Construct a noisy observation
 
 Combine a clean example with independent Gaussian noise. Scale the clean signal by the square root of the cumulative signal coefficient and the noise by the square root of its complement. For standardized independent inputs these squared coefficients keep the variance controlled. The timestep tells the network how much signal to expect.
 
-## Train on a known target
+## 02 — Train on a known target
 
 For noise prediction, sample a clean example, a timestep and a noise vector. Add the noise using the forward equation, then compare the network’s predicted noise with the noise you actually sampled. The target is available during training. At generation time the original clean example is unknown and the model relies on statistical regularities learned from its training distribution.
 
-## Why a sampler takes steps
+## 03 — Why a sampler takes steps
 
 The same noisy observation can be consistent with many clean images. Reverse updates move the sample through progressively less noisy distributions. A sampler’s step count, noise schedule and solver interact. Compare outputs at a fixed seed across several prompts before attributing a visible difference to one setting.
+
+| Lever | What it controls | Engineering tradeoff |
+| --- | --- | --- |
+| **Step count** | Number of denoising iterations | More steps sharpen fine detail, but scale latency linearly |
+| **Guidance scale (CFG)** | Strength of prompt conditioning vs. unconditional prior | Higher values boost prompt adherence, but over-saturate or flatten variety |
+| **Noise schedule / solver** | Step spacing and ODE/SDE update rule (DDIM, DPM++) | Modern solvers reach comparable quality in 15–30 steps instead of 1,000 |
+| **Latent space (LDM)** | Denoising inside a compressed VAE latent instead of pixels | Cuts compute and VRAM dramatically for high-resolution generation |
 
 <ResearchPaper arxivId="2006.11239" title="Denoising Diffusion Probabilistic Models" citation="Ho et al., 2020">
 
@@ -53,3 +60,5 @@ Its magnitude is √0.99 / √0.01 ≈ 9.95. A small noise prediction error can 
 
 - **Noise schedule.** The choice of how the signal and noise coefficients vary over diffusion timesteps.
 - **Sampler.** The update rule that moves a sample through successive noise levels.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models · Ho et al. ↗</a> · <a href="https://arxiv.org/abs/2112.10752">Latent Diffusion Models · Rombach et al. ↗</a> · <a href="retrieval.html">Next: Retrieval &amp; grounded answers →</a></p>

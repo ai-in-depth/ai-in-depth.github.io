@@ -9,13 +9,13 @@ export const meta = {
   "example": "Trace a missing exception"
 }
 
-A retrieval-augmented system selects external passages and conditions generation on them. Every stage can succeed locally while the final answer still fails.
+A retrieval-augmented system selects external passages and conditions generation on them. [Chapter 4](embeddings-and-retrieval.html) built the retriever; this chapter focuses on **debugging and hardening** the pipeline when every stage appears healthy yet the final answer is still wrong.
 
-## Find a passage that can answer
+## 01 — Find a passage that can answer
 
 Chunk documents so an answer and its qualifying conditions remain together. A search for a return window might find “30 days” while missing the exception for opened items in the next paragraph. Lexical search preserves rare identifiers. Dense retrieval can recover paraphrases. A reranker can compare promising candidates more carefully before the context is assembled.
 
-## Measure the handoff
+## 02 — Measure the handoff
 
 Log the retrieved passage identifiers, their ranks, the text actually included in the prompt, and the support for each material answer claim. Retrieval recall measures whether relevant evidence was found. Citation correctness asks whether the cited span supports the claim, including its conditions. A generator can accurately quote a passage that describes the wrong product.
 
@@ -27,9 +27,16 @@ The paper found gains on several knowledge-intensive tasks. The design also give
 
 </ResearchPaper>
 
-## Run an oracle experiment
+## 03 — Run an oracle experiment & diagnose failures
 
 Replace retrieved passages with human-selected evidence while holding the prompt and generator fixed. A large gain points toward the retrieval or packing stage. Then test deliberately unanswerable questions. A robust system should identify missing evidence even when every retrieved passage appears topically related.
+
+| Symptom | Likely root cause | First fix to try |
+| --- | --- | --- |
+| **Oracle evidence fixes answer** | Chunk split, recall gap, reranker, or metadata filter | Inspect Top-20 raw hits before prompt truncation |
+| **Right chunk retrieved, wrong answer** | Lost in the middle, conflicting docs, or weak grounding rule | Trim noisy distractors and require quoted spans |
+| **Answer cites wrong product** | Missing tenant/model metadata filter | Enforce hard pre-filters (`model == "P200"`) before scoring |
+| **Model guesses when docs are empty** | No abstention path or threshold | Add a similarity floor and test unanswerable queries |
 
 <WorkedExample title={"Trace a missing exception"} formula={"evidence recall@k = relevant passages in top k / all relevant passages"}>
 
@@ -47,3 +54,5 @@ No. Chunk boundaries, retrieval ranking, reranking, permissions and prompt trunc
 
 - **Reranker.** A model or scoring function that reorders an initial set of retrieved candidates.
 - **Recall.** The fraction of all relevant items present in the retrieved set.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://arxiv.org/abs/2005.11401">Retrieval-Augmented Generation · Lewis et al. ↗</a> · <a href="interpretability.html">Next: Testing a model circuit →</a></p>

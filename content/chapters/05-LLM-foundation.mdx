@@ -13,16 +13,21 @@ At its core, a Large Language Model (LLM) is an **autoregressive next-token pred
 
 ## 01 — Next-token prediction & the autoregressive loop
 
-An LLM does not plan a whole paragraph in one shot. Each forward pass produces **one** probability distribution for the next token. The runtime samples (or greedily picks) a token, appends it to the sequence, and runs the next step until it emits a stop token (`<|endoftext|>`) or hits the token limit.
+An LLM does not plan an entire paragraph in one shot. Each forward pass outputs **one** probability distribution for the next token. The runtime picks a token, appends it to the sequence, and feeds the updated sequence back in until a stop token (`<|endoftext|>`, `<|im_end|>`) is emitted or the output token budget is reached.
+
+Because every generated token becomes part of the next input, early mistakes compound: one wrong assumption in step 3 biases steps 4 through 100.
 
 ## 02 — Inside a Transformer: Causal Self-Attention
 
 In a Transformer, every token embedding produces three learned projections: **Query (`Q`)**, **Key (`K`)**, and **Value (`V`)**:
-- **Compatibility (`Q · Kᵀ / √d`):** Measures how relevant earlier token `j` is to current token `i`.
-- **Causal mask:** Sets future positions (`j > i`) to `-∞` before softmax so a token can only attend to itself and the past.
-- **Weighted mix (`softmax(...) · V`):** Pulls contextual meaning into the current token's representation (letting `"bank"` absorb `"river"` or `"loan"`).
 
-Click any token below in **D3.js** to inspect its causal attention weights over preceding tokens.
+<div className="equation">Attention(Q, K, V) = softmax((Q · Kᵀ) / √dₖ + mask) · V</div>
+
+- **Compatibility (`Q · Kᵀ / √dₖ`):** Scores how relevant earlier token `j` is to current token `i`. Dividing by `√dₖ` keeps variance near `1` so large dot products do not saturate softmax and stall gradients.
+- **Causal mask:** Sets future positions (`j > i`) to `-∞` before softmax so a token can only attend to itself and earlier positions.
+- **Weighted mix (`softmax(...) · V`):** Pulls contextual meaning into the current token's representation. Running **multiple heads in parallel** lets one head track syntax, another track coreference (`"it"` → `"printer"`), and another track formatting.
+
+Switch between the two sentences below in **D3.js** and click any token to watch `"bank"` change what it attends to.
 
 <div data-ai-widget="ch5-attn-d3"></div>
 
@@ -36,7 +41,7 @@ With the correct target sequence available during training, the decoder could ca
 
 ## 03 — Orbit a 3D Transformer Architecture
 
-Each Transformer block combines **Multi-Head Self-Attention** (mixing information *across* tokens) with a **Feed-Forward MLP** (transforming information *within* each token), connected by a **residual stream** and **LayerNorm / RMSNorm**.
+Each Transformer block combines **Multi-Head Self-Attention** (mixing information *across* tokens) with a **Feed-Forward MLP** (transforming information *within* each token), linked by a **residual stream** (`x = x + sublayer(norm(x))`) that keeps gradients flowing cleanly across dozens of layers.
 
 Drag the **3D Transformer** below to orbit, scroll to zoom, and click **Pulse forward pass** to trace tensors from embeddings up to next-token logits.
 
@@ -44,24 +49,36 @@ Drag the **3D Transformer** below to orbit, scroll to zoom, and click **Pulse fo
 
 ## 04 — From logits to words: Softmax, Temperature & Top-K
 
-The final linear layer (**LM Head**) outputs raw, unnormalized scores called **logits** (one per vocabulary entry). **Softmax** turns logits into probabilities summing to `1.0`.
+The final linear layer (**LM Head**) outputs raw, unnormalized scores called **logits**—one per vocabulary entry (for example, 128,256 scores). **Softmax** turns those logits into probabilities summing to `1.0`.
 
 Adjust **Temperature** and **Top-K** below in **D3.js** to see how decoding parameters reshape the next-token distribution:
-- **Low temperature (`0.1`–`0.3`):** Sharpens the peak—ideal for code, extraction, and factual RAG.
-- **High temperature (`1.0`+):** Flattens the distribution—more diverse and creative, but higher hallucination risk.
-- **Top-K / Top-P (nucleus):** Truncates the long tail so unlikely garbage tokens are never sampled.
+- **Greedy / low temperature (`0.0`–`0.3`):** Sharpens the peak—best for JSON extraction, code, and factual RAG.
+- **High temperature (`0.9`+):** Flattens the distribution—more diverse prose, but higher hallucination risk.
+- **Top-K & Top-P (nucleus):** Truncate the long tail (`Top-P` keeps the smallest set of tokens whose cumulative probability reaches `p`, such as `0.9`) so unlikely noise tokens are never sampled.
 
 <div data-ai-widget="ch5-sampling-d3"></div>
 
-## 05 — Pre-training, Post-training & Scaling Laws
+## 05 — Modern LLM architecture choices
+
+Modern decoder-only LLMs refine the original 2017 Transformer in five practical ways that directly affect speed, quality, and memory:
+
+| Component | 2017 Transformer | Modern LLM (Llama, Qwen, Mistral, DeepSeek) | Why it changed |
+| --- | --- | --- | --- |
+| **Positions** | Sinusoidal absolute | **RoPE** (Rotary Position Embedding) | Encodes relative distance cleanly and extrapolates to longer contexts |
+| **Normalization** | Post-LN (`LayerNorm`) | Pre-norm **`RMSNorm`** | More stable training and faster kernels (skips mean subtraction) |
+| **MLP / FFN** | `ReLU` two-layer MLP | **`SwiGLU`** gated MLP | Better quality per FLOP at equal parameter budget |
+| **Attention KV** | Multi-Head (`n_kv = n_q`) | **GQA** or **MLA** (low-rank KV) | Cuts KV cache memory 4–16× with minimal quality loss |
+| **Capacity** | Dense (all params active) | **Mixture of Experts (MoE)** | Routes each token to a few expert FFNs—fast inference with high capacity |
+
+## 06 — Pre-training, Post-training & Scaling Laws
 
 | Stage | Objective | Data | Result |
 | --- | --- | --- | --- |
-| **Pre-training** | Next-token cross-entropy loss | Trillions of raw web, book, and code tokens | **Base model** (knowledgeable, completes text, doesn't follow chat instructions) |
-| **SFT (Supervised Fine-Tuning)** | Next-token loss on curated dialogues | Thousands–millions of `(prompt, ideal_response)` pairs | **Instruct model** (follows directions and formats) |
-| **Alignment (RLHF / DPO)** | Maximize human preference margin | `(prompt, chosen, rejected)` preference pairs | **Aligned assistant** (helpful, concise, refuses unsafe requests) |
+| **Pre-training** | Next-token cross-entropy loss | Trillions of web, book, and code tokens | **Base model** (completes text; does not reliably follow chat instructions) |
+| **SFT (Supervised Fine-Tuning)** | Next-token loss on curated dialogues | Thousands–millions of `(prompt, ideal_response)` pairs | **Instruct model** (follows instructions, formats, and tool schemas) |
+| **Alignment (RLHF / DPO)** | Maximize human preference margin | `(prompt, chosen, rejected)` pairs | **Aligned assistant** (helpful, concise, refuses unsafe requests) |
 
-**Chinchilla scaling laws** describe a tradeoff between model size and training tokens at a fixed pre-training compute budget.
+Under **Chinchilla scaling laws**, compute-optimal pre-training balances model size (`N` parameters) and training tokens (`D ≈ 20 × N`). In practice, teams often **over-train** smaller models far past Chinchilla (for example, training an `8B` model on `15T` tokens) because inference cost dominates over the lifetime of a popular model.
 
 <ResearchPaper arxivId="2203.15556" title="Training Compute-Optimal Large Language Models" citation="Hoffmann et al., 2022">
 
@@ -71,11 +88,16 @@ The often-cited ratio of 20 tokens per parameter comes from Chinchilla’s train
 
 </ResearchPaper>
 
-## 06 — Prefill, Decode & the KV Cache
+## 07 — Prefill, Decode, KV Cache & Long-Context Pitfalls
 
-Serving an LLM splits into two phases with very different hardware bottlenecks:
-- **Prefill:** Processes all prompt tokens in parallel (compute-bound) and populates the **Key/Value (KV) cache** at every layer.
-- **Decode:** Generates one output token per step (memory-bandwidth-bound), appending new `K`/`V` vectors while reusing cached prefix tensors.
+Serving an LLM splits into two phases with opposite hardware bottlenecks:
+- **Prefill:** Processes all prompt tokens in parallel (**compute-bound**) and fills the **Key/Value (KV) cache** at every layer. Dense attention grows as `O(n²)` with prompt length `n`.
+- **Decode:** Generates one output token per step (**memory-bandwidth-bound**), appending new `K`/`V` vectors while reading the entire cached prefix on every step.
+
+Three production behaviors follow directly from this:
+- **Prompt / prefix caching:** Reusing the cached `K`/`V` tensors for repeated system prompts and shared documents avoids recomputing prefill and cuts both latency and API cost.
+- **Lost in the middle:** Even when a model accepts 128k tokens, retrieval accuracy often drops for facts buried in the middle of a long prompt—put key evidence and instructions near the start or end.
+- **Effective vs. advertised context:** Always benchmark recall and reasoning at your *actual* prompt length rather than trusting the maximum context window number.
 
 <WorkedExample title={"Budget one sequence"} formula={"KV bytes = 2 × layers × tokens × KV heads × head width × bytes/element"}>
 
@@ -107,4 +129,9 @@ The logical KV cache size stays constant when every other factor is fixed, thoug
 
 - **Autoregressive generation.** Predicting one token at a time and feeding each generated token back as input for the next step.
 - **Logits.** Raw, unnormalized scores output by the final linear layer before softmax converts them into probabilities.
+- **RoPE (Rotary Position Embedding).** Rotating Query and Key vectors by position-dependent angles so attention naturally captures relative token distance.
 - **Grouped-Query Attention (GQA).** Sharing each Key/Value head across multiple Query heads to shrink KV cache memory without hurting quality.
+- **Mixture of Experts (MoE).** An architecture where a router activates only a small subset of feed-forward expert networks per token.
+- **Top-P (nucleus) sampling.** Selecting the smallest set of highest-probability tokens whose cumulative probability reaches threshold `p`.
+
+<p className="source"><span className="eyebrow">Primary reading</span><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need · Vaswani et al. ↗</a> · <a href="https://arxiv.org/abs/2203.15556">Chinchilla Scaling Laws · Hoffmann et al. ↗</a> · <a href="https://arxiv.org/abs/2309.06180">PagedAttention · Kwon et al. ↗</a> · <a href="diffusion.html">Next: Learning to remove noise →</a></p>

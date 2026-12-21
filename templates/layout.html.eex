@@ -4,10 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="<%= escape(description) %>">
-  <meta name="theme-color" content="#fafafa">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12141a" media="(prefers-color-scheme: dark)">
   <title><%= escape(title) %></title>
-  <%= if canonical_url != "" do %><link rel="canonical" href="<%= escape(canonical_url) %>"><% end %>
+  <%= if canonical_url != "" do %>
+  <link rel="canonical" href="<%= escape(canonical_url) %>">
+  <meta property="og:url" content="<%= escape(canonical_url) %>">
+  <% end %>
+  <meta property="og:title" content="<%= escape(title) %>">
+  <meta property="og:description" content="<%= escape(description) %>">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="<%= prefix %>mark.svg" type="image/svg+xml">
+  <script>
+    (function(){try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.dataset.theme='dark';}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="<%= prefix %>site.css">
   <script defer src="<%= prefix %>d3.min.js"></script>
   <script defer src="<%= prefix %>labs.js"></script>
@@ -19,7 +30,7 @@
   <%= if prefix != "" do %>
   <header class="wrap toolbar">
     <a href="../index.html">AI in Depth</a>
-    <nav aria-label="Main navigation"><a href="index.html">Contents</a> / <a href="../index.html#experiments">Experiments</a></nav>
+    <nav aria-label="Main navigation"><a href="index.html">Contents</a> / <a href="../index.html#experiments">Experiments</a> / <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">◐ Dark</button></nav>
   </header>
   <% end %>
   <%= body %>
